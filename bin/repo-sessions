@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# repo-sessions: Select repo and attach via zmx with tools
+#
+# Usage: repo-sessions [OPTIONS]
+#   --help        Show this help
+#   --session     Use specific session name (default: repo basename)
+#   --tool        Launch tool after attach (lazygit, opencode)
+#
+# Environment:
+#   RS_REPO_ROOT  Override repo root (default: $HOME/repos)
+#   ZMX_BIN       Path to zmx binary (default: zmx from PATH)
+#
+set -euo pipefail
+
+RS_REPO_ROOT="${RS_REPO_ROOT:-$HOME/repos}"
+
+zmx_resolve() {
+  local zmx_bin=""
+
+  if [[ -n "${ZMX_BIN:-}" ]]; then
+    if [[ -x "$ZMX_BIN" ]]; then
+      zmx_bin="$ZMX_BIN"
+    else
+      echo "Error: ZMX_BIN='$ZMX_BIN' is not executable" >&2
+      echo "Removing ZMX_BIN from environment..." >&2
+      unset ZMX_BIN
+    fi
+  fi
+
+  if [[ -z "$zmx_bin" ]]; then
+    zmx_bin="zmx"
+  fi
+
+  if ! "$zmx_bin" run --help >/dev/null 2>&1; then
+    echo "Error: zmx does not support 'run' command (version too old?)" >&2
+    echo "" >&2
+    echo "Install zmx HEAD:" >&2
+    echo "  sudo nix build ~/repos/gateway-remote#zmxHead --option sandbox false -o ~/.cache/zmxHead" >&2
+    echo "  mkdir -p ~/.local/bin && ln -sf ~/.cache/zmxHead/bin/zmx ~/.local/bin/zmx" >&2
+    echo "" >&2
+    echo "Or set ZMX_BIN to the correct zmx path:" >&2
+    echo "  ZMX_BIN=\$HOME/.cache/zmxHead/bin/zmx nix run ~/repos/repo-sessions#repo-sessions" >&2
+    exit 1
+  fi
+
+  echo "$zmx_bin"
+}
+
+repo_discover() {
+  find "$RS_REPO_ROOT" -mindepth 2 -maxdepth 2 -name ".git" -type d 2>/dev/null \
+    | sed "s|/$RS_REPO_ROOT/||" | sed 's|/.git$||' \
+    | sort
+}
+
+repo_root() {
+  echo "$RS_REPO_ROOT"
+}
+
+session_name_default() {
+  local repo="$1"
+  basename "$repo"
+}
+
+session_ensure_attach() {
+  local zmx_bin="$1"
+  local session="$2"
+  shift 2
+  local cmd="$*"
+  if [[ -n "$cmd" ]]; then
+    "$zmx_bin" attach "$session" bash -lc "$cmd"
+  else
+    "$zmx_bin" attach "$session"
+  fi
+}
+
+session_ensure() {
+  local zmx_bin="$1"
+  local session="$2"
+  "$zmx_bin" run "$session" /bin/true
+}
+
+tool_lazygit() {
+  local repo="$1"
+  echo "cd '$repo' && lazygit"
+}
+
+tool_opencode() {
+  local repo="$1"
+  echo "opencode '$repo'"
+}
+
+if [[ $# -gt 0 && "$1" == "--help" ]]; then
+  echo "Usage: repo-sessions [OPTIONS]"
+  echo "Options:"
+  echo "  --help        Show this help"
+  echo "  --session     Use specific session name (default: repo basename)"
+  echo "  --tool        Launch tool after attach (lazygit, opencode)"
+  echo "  --ensure      Pre-create sessions for all repos (zmx run /bin/true)"
+  echo "  --repo        Skip fzf, use specific repo"
+  echo ""
+  echo "Environment:"
+  echo "  RS_REPO_ROOT  Override repo root (default: \$HOME/repos)"
+  echo "  ZMX_BIN       Path to zmx binary (default: zmx from PATH)"
+  echo ""
+  echo "ZMX Requirements: must support 'run' command (zmx v0.2.0+)"
+  exit 0
+fi
+
+SESSION=""
+TOOL=""
+REPO=""
+ENSURE=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --session)
+      SESSION="$2"
+      shift 2
+      ;;
+    --tool)
+      TOOL="$2"
+      shift 2
+      ;;
+    --repo)
+      REPO="$2"
+      shift 2
+      ;;
+    --ensure)
+      ENSURE="1"
+      shift
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+REPO="${RS_TEST_REPO:-${REPO}}"
+
+ZMX_BIN=$(zmx_resolve)
+
+if [[ -n "$ENSURE" ]]; then
+  while IFS= read -r repo; do
+    session=$(session_name_default "$repo")
+    session_ensure "$ZMX_BIN" "$session"
+  done < <(repo_discover)
+
+  if [[ -n "${RS_ENSURE_ONLY:-}" ]]; then
+    exit 0
+  fi
+fi
+
+if [[ -z "$REPO" ]]; then
+  REPO=$(repo_discover | fzf --header="Select repo" --height=50% --layout=reverse) || exit 0
+  [[ -z "$REPO" ]] && exit 0
+fi
+
+if [[ -z "$SESSION" ]]; then
+  SESSION=$(session_name_default "$REPO")
+fi
+
+FULL_REPO="$RS_REPO_ROOT/$REPO"
+
+if [[ -n "$TOOL" ]]; then
+  case "$TOOL" in
+    lazygit)
+      CMD=$(tool_lazygit "$FULL_REPO")
+      session_ensure_attach "$ZMX_BIN" "$SESSION" "$CMD"
+      ;;
+    opencode)
+      CMD=$(tool_opencode "$FULL_REPO")
+      session_ensure_attach "$ZMX_BIN" "$SESSION" "$CMD"
+      ;;
+    *)
+      echo "Unknown tool: $TOOL" >&2
+      exit 1
+      ;;
+  esac
+else
+  session_ensure_attach "$ZMX_BIN" "$SESSION"
+fi

@@ -31,11 +31,20 @@ zmx_resolve() {
     zmx_bin="zmx"
   fi
 
-  if ! "$zmx_bin" run --help >/dev/null 2>&1; then
+  # zmx v0.2.0+ supports 'run', but 'zmx run --help' may exit non-zero.
+  # Prefer feature detection via 'zmx help' output, then fall back.
+  local help_out=""
+  help_out=$("$zmx_bin" help 2>&1 || "$zmx_bin" h 2>&1 || true)
+
+  if echo "$help_out" | grep -Eq '\[r\]un|run[[:space:]]+<name>'; then
+    :
+  elif "$zmx_bin" run --help >/dev/null 2>&1; then
+    :
+  else
     echo "Error: zmx does not support 'run' command (version too old?)" >&2
     echo "" >&2
     echo "Install zmx HEAD:" >&2
-    echo "  sudo nix build ~/repos/gateway-remote#zmxHead --option sandbox false -o ~/.cache/zmxHead" >&2
+    echo "  sudo nix build ~/repos/gateway#zmxHead --option sandbox false -o ~/.cache/zmxHead" >&2
     echo "  mkdir -p ~/.local/bin && ln -sf ~/.cache/zmxHead/bin/zmx ~/.local/bin/zmx" >&2
     echo "" >&2
     echo "Or set ZMX_BIN to the correct zmx path:" >&2
@@ -83,7 +92,14 @@ session_ensure_attach() {
 session_ensure() {
   local zmx_bin="$1"
   local session="$2"
-  "$zmx_bin" run "$session" /bin/true
+  if ! "$zmx_bin" run "$session" /bin/true 2>&1; then
+    echo "Error: zmx run failed (zmx version too old or other error)" >&2
+    echo "" >&2
+    echo "Install zmx HEAD:" >&2
+    echo "  sudo nix build ~/repos/gateway#zmxHead --option sandbox false -o ~/.cache/zmxHead" >&2
+    echo "  mkdir -p ~/.local/bin && ln -sf ~/.cache/zmxHead/bin/zmx ~/.local/bin/zmx" >&2
+    exit 1
+  fi
 }
 
 tool_lazygit() {

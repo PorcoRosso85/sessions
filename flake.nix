@@ -215,6 +215,10 @@
                             cat > $out/bin/zmx << 'MOCK_ZMX_OLD'
               #!/bin/sh
               # Mock zmx v0.1.1 - does NOT support 'run' command
+              if [[ "$1" == "run" ]]; then
+                echo "Error: unknown command 'run'" >&2
+                exit 1
+              fi
               echo "zmx - session persistence for terminal processes" >&2
               echo "" >&2
               echo "Usage: zmx <command> [args]" >&2
@@ -243,7 +247,7 @@
                               exit 1
                             fi
 
-                            if echo "$OUTPUT" | grep -q "does not support 'run' command"; then
+                            if echo "$OUTPUT" | grep -q "zmx does not support 'run' command"; then
                               echo "PASS: failfast-when-zmx-run-missing - error message about run command"
                             else
                               echo "FAIL: failfast-when-zmx-run-missing - expected error about 'run' command"

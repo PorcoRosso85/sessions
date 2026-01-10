@@ -293,7 +293,6 @@
               SCRIPT=${repoSessionsApp}/bin/repo-sessions
               export PATH="$out/bin:$PATH"
               export RS_REPO_ROOT="$out/repos"
-              export RS_ENSURE_ONLY="1"
               OUTPUT=$($SCRIPT --ensure 2>&1 || true)
 
               if echo "$OUTPUT" | grep -q "FAIL: ensure-no-fzf - fzf should not be called"; then

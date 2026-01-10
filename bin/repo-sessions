@@ -174,10 +174,7 @@ if [[ -n "$ENSURE" ]]; then
     session=$(session_name_default "$repo")
     session_ensure "$ZMX_BIN" "$session"
   done < <(repo_discover)
-
-  if [[ -n "${RS_ENSURE_ONLY:-}" ]]; then
-    exit 0
-  fi
+  exit 0
 fi
 
 if [[ -z "$REPO" ]]; then

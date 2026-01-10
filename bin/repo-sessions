@@ -48,7 +48,7 @@ zmx_resolve() {
 
 repo_discover() {
   find "$RS_REPO_ROOT" -mindepth 2 -maxdepth 2 -name ".git" -type d 2>/dev/null \
-    | sed "s|/$RS_REPO_ROOT/||" | sed 's|/.git$||' \
+    | sed "s|$RS_REPO_ROOT/||" | sed 's|/.git$||' \
     | sort
 }
 
@@ -58,7 +58,14 @@ repo_root() {
 
 session_name_default() {
   local repo="$1"
-  basename "$repo"
+  local prefix="${SESSION_PREFIX:-}"
+  local name
+  name=$(basename "$repo")
+  if [[ -n "$prefix" ]]; then
+    echo "${prefix}-${name}"
+  else
+    echo "$name"
+  fi
 }
 
 session_ensure_attach() {
@@ -97,6 +104,7 @@ if [[ $# -gt 0 && "$1" == "--help" ]]; then
   echo "  --tool        Launch tool after attach (lazygit, opencode)"
   echo "  --ensure      Pre-create sessions for all repos (zmx run /bin/true)"
   echo "  --repo        Skip fzf, use specific repo"
+  echo "  --session-prefix  Prefix session names (default: none)"
   echo ""
   echo "Environment:"
   echo "  RS_REPO_ROOT  Override repo root (default: \$HOME/repos)"
@@ -107,6 +115,7 @@ if [[ $# -gt 0 && "$1" == "--help" ]]; then
 fi
 
 SESSION=""
+SESSION_PREFIX=""
 TOOL=""
 REPO=""
 ENSURE=""
@@ -115,6 +124,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --session)
       SESSION="$2"
+      shift 2
+      ;;
+    --session-prefix)
+      SESSION_PREFIX="$2"
       shift 2
       ;;
     --tool)

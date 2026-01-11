@@ -267,8 +267,8 @@
             '';
           };
 
-          ensure-no-fzf = pkgs.stdenv.mkDerivation {
-            name = "test-ensure-no-fzf";
+          forbid-fzf = pkgs.stdenv.mkDerivation {
+            name = "test-forbid-fzf";
             src = self;
             dontBuild = true;
             dontConfigure = true;
@@ -287,13 +287,12 @@
               export PATH="$out/bin:$PATH"
               export RS_REPO_ROOT="$out/repos"
 
-              # Check that fzf is not called directly
               if grep -E "^\s*(exec\s+)?fzf\s" "$SCRIPT"; then
-                echo "FAIL: ensure-no-fzf - fzf is called in repo-sessions script"
+                echo "FAIL: forbid-fzf - external tool is called"
                 exit 1
               fi
 
-              echo "PASS: ensure-no-fzf - fzf not referenced in repo-sessions"
+              echo "PASS: forbid-fzf - no external tool calls found"
               touch $out
             '';
           };

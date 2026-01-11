@@ -44,11 +44,11 @@ zmx_resolve() {
     echo "Error: zmx does not support 'run' command (version too old?)" >&2
     echo "" >&2
     echo "Install zmx HEAD:" >&2
-    echo "  sudo nix build ~/repos/gateway#zmxHead --option sandbox false -o ~/.cache/zmxHead" >&2
+    echo "  sudo nix build github:<owner>/<repo>#zmxHead --option sandbox false -o ~/.cache/zmxHead" >&2
     echo "  mkdir -p ~/.local/bin && ln -sf ~/.cache/zmxHead/bin/zmx ~/.local/bin/zmx" >&2
     echo "" >&2
     echo "Or set ZMX_BIN to the correct zmx path:" >&2
-    echo "  ZMX_BIN=\$HOME/.cache/zmxHead/bin/zmx nix run ~/repos/repo-sessions#repo-sessions" >&2
+    echo "  ZMX_BIN=\$HOME/.cache/zmxHead/bin/zmx nix run github:<owner>/<repo>#repo-sessions" >&2
     exit 1
   fi
 
@@ -96,7 +96,7 @@ session_ensure() {
     echo "Error: zmx run failed (zmx version too old or other error)" >&2
     echo "" >&2
     echo "Install zmx HEAD:" >&2
-    echo "  sudo nix build ~/repos/gateway#zmxHead --option sandbox false -o ~/.cache/zmxHead" >&2
+    echo "  sudo nix build github:<owner>/<repo>#zmxHead --option sandbox false -o ~/.cache/zmxHead" >&2
     echo "  mkdir -p ~/.local/bin && ln -sf ~/.cache/zmxHead/bin/zmx ~/.local/bin/zmx" >&2
     exit 1
   fi

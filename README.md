@@ -6,25 +6,25 @@ Select a repo from `$HOME/repos` and attach via zmx with tools.
 
 ```bash
 # listでrepo一覧出力
-nix run ~/repos/repo-sessions#repo-sessions -- --list
+nix run .#repo-sessions -- --list
 
-# 特定repoで起動（--repo必須）
-nix run ~/repos/repo-sessions#repo-sessions -- --repo myrepo
+# 特定repoでattach
+nix run .#repo-sessions -- --repo myrepo
 
 # 特定sessionで起動
-nix run ~/repos/repo-sessions#repo-sessions -- --repo myrepo --session custom-session
+nix run .#repo-sessions -- --repo myrepo --session custom-session
 
 # tool指定（lazygit）
-nix run ~/repos/repo-sessions#repo-sessions -- --repo myrepo --tool lazygit
+nix run .#repo-sessions -- --repo myrepo --tool lazygit
 
 # tool指定（opencode）
-nix run ~/repos/repo-sessions#repo-sessions -- --repo myrepo --tool opencode
+nix run github:<owner>/<repo>#repo-sessions -- --repo myrepo --tool opencode
 
 # ensure mode（全repoのsessionを事前生成）
-nix run ~/repos/repo-sessions#repo-sessions -- --ensure
+nix run .#repo-sessions -- --ensure
 
 # ensure + prefix（session名にprefixを付けて生成）
-nix run ~/repos/repo-sessions#repo-sessions -- --ensure --session-prefix prod
+nix run .#repo-sessions -- --ensure --session-prefix prod
 ```
 
 ## オプション

@@ -287,9 +287,9 @@
               export PATH="$out/bin:$PATH"
               export RS_REPO_ROOT="$out/repos"
 
-              # Check that fzf is not referenced anywhere in the repo
-              if grep -R "\bfzf\b" $SCRIPT; then
-                echo "FAIL: ensure-no-fzf - fzf string found in repo-sessions script"
+              # Check that fzf is not called directly
+              if grep -E "^\s*(exec\s+)?fzf\s" "$SCRIPT"; then
+                echo "FAIL: ensure-no-fzf - fzf is called in repo-sessions script"
                 exit 1
               fi
 

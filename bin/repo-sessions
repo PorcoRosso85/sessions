@@ -115,12 +115,13 @@ tool_opencode() {
 if [[ $# -gt 0 && "$1" == "--help" ]]; then
   echo "Usage: repo-sessions [OPTIONS]"
   echo "Options:"
-  echo "  --help        Show this help"
-  echo "  --session     Use specific session name (default: repo basename)"
-  echo "  --tool        Launch tool after attach (lazygit, opencode)"
-  echo "  --ensure      Pre-create sessions for all repos (zmx run /bin/true)"
-  echo "  --repo        Skip fzf, use specific repo"
-  echo "  --session-prefix  Prefix session names (default: none)"
+  echo "  --help             Show this help"
+  echo "  --list             List available repos"
+  echo "  --repo             Use specific repo (required)"
+  echo "  --session          Use specific session name (default: repo basename)"
+  echo "  --tool             Launch tool after attach (lazygit, opencode)"
+  echo "  --ensure           Pre-create sessions for all repos (zmx run /bin/true)"
+  echo "  --session-prefix   Prefix session names (default: none)"
   echo ""
   echo "Environment:"
   echo "  RS_REPO_ROOT  Override repo root (default: \$HOME/repos)"
@@ -135,9 +136,14 @@ SESSION_PREFIX=""
 TOOL=""
 REPO=""
 ENSURE=""
+LIST=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --list)
+      LIST="1"
+      shift
+      ;;
     --session)
       SESSION="$2"
       shift 2
@@ -169,6 +175,11 @@ REPO="${RS_TEST_REPO:-${REPO}}"
 
 ZMX_BIN=$(zmx_resolve)
 
+if [[ -n "$LIST" ]]; then
+  repo_discover
+  exit 0
+fi
+
 if [[ -n "$ENSURE" ]]; then
   while IFS= read -r repo; do
     session=$(session_name_default "$repo")
@@ -178,8 +189,8 @@ if [[ -n "$ENSURE" ]]; then
 fi
 
 if [[ -z "$REPO" ]]; then
-  REPO=$(repo_discover | fzf --header="Select repo" --height=50% --layout=reverse) || exit 0
-  [[ -z "$REPO" ]] && exit 0
+  echo "Error: --repo is required (use --list to see available repos)" >&2
+  exit 1
 fi
 
 if [[ -z "$SESSION" ]]; then

@@ -5,17 +5,20 @@ Select a repo from `$HOME/repos` and attach via zmx with tools.
 ## 使用方法
 
 ```bash
-# 起動（repo選択 → fzf）
-nix run ~/repos/repo-sessions#repo-sessions
+# listでrepo一覧出力
+nix run ~/repos/repo-sessions#repo-sessions -- --list
+
+# 特定repoで起動（--repo必須）
+nix run ~/repos/repo-sessions#repo-sessions -- --repo myrepo
 
 # 特定sessionで起動
-nix run ~/repos/repo-sessions#repo-sessions -- --session myrepo
+nix run ~/repos/repo-sessions#repo-sessions -- --repo myrepo --session custom-session
 
 # tool指定（lazygit）
-nix run ~/repos/repo-sessions#repo-sessions -- --tool lazygit --session myrepo
+nix run ~/repos/repo-sessions#repo-sessions -- --repo myrepo --tool lazygit
 
 # tool指定（opencode）
-nix run ~/repos/repo-sessions#repo-sessions -- --tool opencode --session myrepo
+nix run ~/repos/repo-sessions#repo-sessions -- --repo myrepo --tool opencode
 
 # ensure mode（全repoのsessionを事前生成）
 nix run ~/repos/repo-sessions#repo-sessions -- --ensure
@@ -28,10 +31,11 @@ nix run ~/repos/repo-sessions#repo-sessions -- --ensure --session-prefix prod
 
 ```bash
 --help             ヘルプ表示
+--list             利用可能なrepoを一覧表示
+--repo             特定repoを指定（必須）
 --session          session名を指定（デフォルト: repo basename）
 --tool             起動ツール（lazygit, opencode）
 --ensure           全repoのsessionを事前生成（非対話）
---repo             fzfをスキップして特定repoを指定
 --session-prefix   session名にprefixを付与
 ```
 
@@ -53,30 +57,3 @@ ZMX_BIN       zmxバイナリのパス（デフォルト: PATHからzmx）
 - `flake.nix`: app-repo-sessions + 8テスト
 - `bin/repo-sessions`: CLI実装
 
-## 断言コマンド
-
-```bash
-# apps-wireup: --help が Usage を表示するか検証
-nix build .#checks.x86_64-linux.apps-wireup
-
-# bb-red-session-attach: zmx attach が呼ばれるか検証
-nix build .#checks.x86_64-linux.bb-red-session-attach
-
-# bb-red-tool-lazygit: cd <repo> && lazygit が含まれるか検証
-nix build .#checks.x86_64-linux.bb-red-tool-lazygit
-
-# bb-red-tool-opencode: opencode <repo> が含まれるか検証
-nix build .#checks.x86_64-linux.bb-red-tool-opencode
-
-# ensure-precreates-sessions: --ensureでrun呼ぶ/attach呼ばない検証
-nix build .#checks.x86_64-linux.ensure-precreates-sessions
-
-# ensure-no-fzf: --ensureでfzfが呼ばれない検証
-nix build .#checks.x86_64-linux.ensure-no-fzf
-
-# ensure-applies-session-prefix: --session-prefixでprefixが適用される検証
-nix build .#checks.x86_64-linux.ensure-applies-session-prefix
-
-# failfast-when-zmx-run-missing: zmx run非対応時failfast検証
-nix build .#checks.x86_64-linux.failfast-when-zmx-run-missing
-```

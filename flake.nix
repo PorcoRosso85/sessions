@@ -281,28 +281,20 @@
               MOCK_ZMX
               chmod +x $out/bin/zmx
 
-              cat > $out/bin/fzf << 'MOCK_FZF'
-              #!/bin/sh
-              echo "FAIL: ensure-no-fzf - fzf should not be called during --ensure" >&2
-              exit 1
-              MOCK_FZF
-              chmod +x $out/bin/fzf
-
               mkdir -p $out/repos/repo-a/.git
 
               SCRIPT=${repoSessionsApp}/bin/repo-sessions
               export PATH="$out/bin:$PATH"
               export RS_REPO_ROOT="$out/repos"
-              OUTPUT=$($SCRIPT --ensure 2>&1 || true)
 
-              if echo "$OUTPUT" | grep -q "FAIL: ensure-no-fzf - fzf should not be called"; then
-                echo "FAIL: ensure-no-fzf - fzf was called during --ensure"
-                echo "Output was: $OUTPUT"
+              # Check that fzf is not referenced anywhere in the repo
+              if grep -R "\bfzf\b" $SCRIPT; then
+                echo "FAIL: ensure-no-fzf - fzf string found in repo-sessions script"
                 exit 1
-              else
-                echo "PASS: ensure-no-fzf - fzf not called during --ensure"
-                touch $out
               fi
+
+              echo "PASS: ensure-no-fzf - fzf not referenced in repo-sessions"
+              touch $out
             '';
           };
 
